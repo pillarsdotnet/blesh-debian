@@ -1,0 +1,19 @@
+version=4
+# NOTIFICATION ONLY, and unusually awkward even for that.
+#
+# Upstream has not tagged a release since 0.4.0-devel3 in April 2023.
+# Development is on the main branch and published as DATED NIGHTLY TARBALLS,
+# all attached to a single GitHub release tagged "nightly" - so there is no
+# version to watch in the ordinary sense, only a list of assets whose names
+# carry the date and commit.
+#
+# This watches those asset names. It will report the newest dated tarball,
+# which is what "newer version" means for this package; it cannot verify
+# anything, because upstream publishes no checksums or signatures at all.
+#
+# Note the deliberate exclusion of plain "ble-nightly.tar.xz", which is a
+# moving pointer to the latest build: packaging it would make the version
+# meaningless and the package unreproducible.
+opts="mode=http,pgpmode=none,filenamemangle=s%.*/(ble-nightly-[\d]+\+[0-9a-f]+\.tar\.xz)%$1%,uversionmangle=s/^(\d+)(\d\d)(\d\d)\+/0.4.0~git$1$2$3./" \
+  https://github.com/akinomyoga/ble.sh/releases/expanded_assets/nightly \
+  .*/ble-nightly-(\d{8}\+[0-9a-f]+)\.tar\.xz debian uupdate

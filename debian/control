@@ -1,0 +1,43 @@
+Source: ble.sh
+Section: shells
+Priority: optional
+Maintainer: Robert August Vincent II <pillarsdotnet@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+Standards-Version: 4.7.0
+Homepage: https://github.com/akinomyoga/ble.sh
+Rules-Requires-Root: no
+Vcs-Git: ssh://forgejo@forgejo.bobbalisa.org:65432/pillarsdotnet/blesh-debian.git
+Vcs-Browser: https://forgejo.bobbalisa.org/pillarsdotnet/blesh-debian
+
+Package: ble.sh
+Architecture: all
+Multi-Arch: foreign
+# procps FOR ONE CALL SITE, and it is worth naming which rather than copying
+# the dependency from another package: ble.sh runs "ps -A -o pid,ppid" to walk
+# a process tree when it needs the children of a job. That is its only use of
+# an external process utility.
+Depends:
+ procps,
+ ${misc:Depends},
+# bash is deliberately NOT listed. It is Essential, and policy is explicit
+# that Essential packages are not depended on without a version requirement to
+# state. ble.sh is a bash library and useless without bash, but saying so in a
+# Depends field adds nothing a reader does not already know.
+Suggests:
+ fzf,
+Description: full-featured line editor for Bash
+ ble.sh replaces Bash's own line editor with one written in Bash, adding
+ syntax highlighting as you type, completion menus you can select from,
+ multi-line editing that understands shell syntax, vi and emacs editing modes,
+ history search, and auto-suggestions from history.
+ .
+ It is a library rather than a program: a shell sources
+ /usr/share/blesh/ble.sh from its startup file. Nothing else on the system
+ changes, and a shell that does not source it is unaffected.
+ .
+ THIS IS A SNAPSHOT, NOT A RELEASE, and that is unavoidable rather than a
+ preference. Upstream's most recent tagged release is 0.4.0-devel3 from April
+ 2023; everything since has been on the main branch, published as dated
+ nightly tarballs. This package repacks one of those, versioned for the exact
+ commit it came from so that the installed version names what is installed.

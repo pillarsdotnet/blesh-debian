@@ -1,0 +1,16 @@
+# Upstream payload, fetched and verified by debian/orig-source.sh rather than
+# committed.
+/ble.sh
+/lib/
+/contrib/
+/doc/
+/licenses/
+
+# debhelper build products
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/ble.sh/
+/debian/blesh-test.log
+/debian/*.substvars
+/debian/*.debhelper.log

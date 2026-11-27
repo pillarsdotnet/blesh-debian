@@ -1,0 +1,112 @@
+#!/usr/bin/make -f
+#
+# ble.sh is a BASH LIBRARY, not a program, so this package has no compiled
+# artifact, no binary to verify and nothing to strip. What it has instead is a
+# tree of shell scripts that another shell sources, and the things that can go
+# wrong are different in kind from the rest of this estate's packaging.
+#
+# UPSTREAM PUBLISHES NO RELEASE AND NO CHECKSUMS. The newest tag is
+# 0.4.0-devel3 from April 2023; development continues on the main branch,
+# published as dated nightly tarballs with nothing to verify them against. So
+# debian/upstream/checksums holds a sum OBSERVED on first fetch - the viu and
+# jujutsu situation, and weaker than ruff, uv or yt-dlp. It pins what was
+# packaged; it cannot show the bytes are what upstream meant to publish.
+#
+# WHAT IS AND IS NOT INSTALLED, because the tarball carries more than belongs
+# in a package:
+#
+#   ble.sh, lib/, contrib/   the library itself -> /usr/share/blesh
+#   doc/*.md                 upstream's documentation -> /usr/share/doc
+#   licenses/                source for debian/copyright, not installed twice
+#   cache.d/, run/           NOT INSTALLED. They are empty directories in the
+#                            tarball, and ble.sh does not use them from the
+#                            install tree: it resolves its cache under
+#                            ${XDG_CACHE_HOME:-$HOME/.cache}, per the shell
+#                            itself. Shipping root-owned empty directories
+#                            under /usr/share that nothing writes to would be
+#                            clutter at best, and misleading about where state
+#                            lives at worst.
+#
+# THE INSTALL PATH IS AN INTERFACE. This estate's shell startup sources
+# /usr/share/blesh/ble.sh by absolute path, from
+# roles/terminal/files/bashrc.d/0_ble.sh, with the attach deferred to
+# zzz_ble_attach.sh so that atuin's hooks register first. Moving this tree
+# would break an interactive shell on every host, so the path matches what
+# the third-party package used and what upstream's own installer chooses.
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+
+override_dh_auto_install:
+	# The library tree, preserving the layout a reader of upstream's
+	# documentation would expect.
+	install -d debian/ble.sh/usr/share/blesh
+	install -m 0644 ble.sh debian/ble.sh/usr/share/blesh/ble.sh
+	cp -a lib contrib debian/ble.sh/usr/share/blesh/
+	# Nothing in here should be executable: it is all sourced, never run.
+	# Upstream's tarball is inconsistent about this, and a shell library
+	# with an execute bit invites someone to run it, which fails in a
+	# confusing way.
+	find debian/ble.sh/usr/share/blesh -type f -exec chmod 0644 {} +
+	find debian/ble.sh/usr/share/blesh -type d -exec chmod 0755 {} +
+
+# doc/ChangeLog.md is upstream's changelog, so dh_installchangelogs installs
+# it AS one - it becomes changelog.gz, where dpkg and apt-listchanges look -
+# rather than sitting in /usr/share/doc under its own name where nothing does.
+override_dh_installchangelogs:
+	dh_installchangelogs doc/ChangeLog.md
+
+override_dh_auto_test:
+	# TEST ONE, MANDATORY: every shipped file must parse as bash. For a
+	# repack of a shell library this is the failure mode that matters - a
+	# truncated download or a bad extraction leaves files that look fine
+	# until a shell tries to source them, and the symptom then is an
+	# interactive shell that breaks at login rather than a build that
+	# failed. "bash -n" needs no terminal and checks all ninety-odd files.
+	# Checked in the SOURCE tree, not the staged one: debhelper's sequence
+	# is build, then test, then install, so debian/ble.sh/ does not exist
+	# yet when this runs - the first attempt at this tested a path that was
+	# not there and failed with "No such file or directory", which looked
+	# like a packaging error rather than an ordering one. These are the
+	# same bytes: override_dh_auto_install copies them unmodified.
+	set -e; \
+	for f in $$(find ble.sh lib contrib -type f \
+	            \( -name '*.sh' -o -name '*.bash' \) ); do \
+	    bash -n "$$f" || { echo "syntax error in $$f" >&2; exit 1; }; \
+	done; \
+	echo "syntax checked: $$(find ble.sh lib contrib -type f \
+	    \( -name '*.sh' -o -name '*.bash' \) | wc -l) files"
+	# TEST TWO: actually load it. ble.sh REFUSES TO RUN WITHOUT A
+	# CONTROLLING TTY - "cannot find a controlling TTY/PTY in this session"
+	# - so this is not a thing a plain build step can do. script(1) from
+	# bsdutils allocates a pseudo-terminal, and the commands have to arrive
+	# on its stdin: "bash -i -c" does not work, because -c makes the shell
+	# non-interactive whatever -i says, and ble.sh checks for that.
+	#
+	# IF NO PTY CAN BE ALLOCATED THIS ANNOUNCES ITSELF AND CARRIES ON. A
+	# build chroot without /dev/pts would otherwise make the package
+	# unbuildable, and the mandatory check above is the one that catches a
+	# bad repack. The skip is printed to the build log rather than being
+	# silent, which is the whole difference between a degraded test and a
+	# test that lies.
+	if script -qec true /dev/null >/dev/null 2>&1; then \
+	    printf 'source -- %s --attach=none\nble --version\nexit\n' \
+	        "$(CURDIR)/ble.sh" \
+	        | script -qec "bash --norc -i" debian/blesh-test.log \
+	          >/dev/null 2>&1 || true; \
+	    grep -aq 'ble.sh, version' debian/blesh-test.log \
+	        || { echo "ble.sh did not load under a PTY:" >&2; \
+	             cat -v debian/blesh-test.log >&2; exit 1; }; \
+	    grep -aoE 'ble\.sh, version [^ ]+' debian/blesh-test.log | head -1; \
+	    $(RM) debian/blesh-test.log; \
+	else \
+	    echo "SKIPPED the load test: no PTY available in this build"; \
+	fi
+
+override_dh_auto_clean:
+	dh_auto_clean
+	$(RM) debian/blesh-test.out

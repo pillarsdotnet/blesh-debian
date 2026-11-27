@@ -1,0 +1,9 @@
+ble.sh (0.4.0~git20261031.fb1811e-1) unstable; urgency=medium
+
+  * Independent packaging of upstream's dated nightly tarball.
+  * Version uses the "~git" form, so it sorts before the unreleased 0.4.0
+    rather than after it.
+  * Record and verify the tarball's sha256; upstream publishes none.
+  * Ship upstream's documentation and bundled licence files.
+
+ -- Robert August Vincent II <pillarsdotnet@gmail.com>  Thu, 26 Nov 2026 22:30:00 -0500

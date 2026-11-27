@@ -1,0 +1,15 @@
+# Not going to Debian, so there is no ITP bug for a first upload to close.
+ble.sh: initial-upload-closes-no-bugs
+
+# lib/benchmark.ksh carries a "#!/usr/bin/env ksh" line, so lintian takes it
+# for a script that should be executable. It is not, and the mode here is
+# UPSTREAM'S OWN: the file ships as -rw-r--r-- in the release tarball, nothing
+# in ble.sh, lib/ or contrib/ references it, and it is a developer benchmark
+# invoked explicitly ("ksh lib/benchmark.ksh") if at all. Its second line is a
+# further "#!/bin/bash", which is a fair sign it is a fragment rather than a
+# program.
+#
+# Making it executable to satisfy the tag would be worse than the tag: it would
+# advertise a ksh script as runnable on hosts that have no ksh, and it would
+# differ from what upstream ships for no benefit.
+ble.sh: script-not-executable [usr/share/blesh/lib/benchmark.ksh]
