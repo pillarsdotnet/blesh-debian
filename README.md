@@ -66,3 +66,11 @@ it executable would advertise a ksh script as runnable on hosts with no ksh.
 
     ./debian/orig-source.sh 20261031+fb1811e
     dpkg-buildpackage -us -uc -b
+
+The fetch script also takes the Debian upstream version, which is what the
+build check in `.forgejo/` hands it:
+
+    ./debian/orig-source.sh 0.4.0~git20261031.fb1811e
+
+Both name the same nightly. Anything that is neither shape is refused up front,
+rather than becoming a 404 that looks like a withdrawn release.

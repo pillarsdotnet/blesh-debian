@@ -20,8 +20,41 @@
 # unreproducible. Always the dated one.
 set -euo pipefail
 
-stamp="${1:?usage: $0 <date>+<commit>, e.g. 20261031+fb1811e}"
+stamp="${1:?usage: $0 <date>+<commit> or <debian-upstream-version>}"
 here="$(cd "$(dirname "$0")" && pwd)"
+
+# EITHER FORM OF THE ARGUMENT IS ACCEPTED, and the second one is why: every
+# other orig-source.sh in this estate takes the Debian upstream version
+# straight out of debian/changelog, so that is what an automated build hands to
+# this one. This script alone wanted the upstream STAMP instead, and the
+# mismatch turned a release that was present and correct into
+#
+#   fetching ble-nightly-0.4.0~git20261031.fb1811e.tar.xz
+#   curl: (22) The requested URL returned error: 404
+#
+# which reads exactly like upstream having deleted the nightly. It had not.
+#
+#   20261031+fb1811e              the upstream asset's stamp
+#   0.4.0~git20261031.fb1811e     the same thing as a Debian version
+case "$stamp" in
+    *'~git'*)
+        rest="${stamp#*\~git}"
+        stamp="${rest%%.*}+${rest#*.}"
+        echo "read the Debian version as stamp $stamp" >&2
+        ;;
+esac
+
+# And a shape check, so a mangled argument fails HERE with something readable
+# rather than as a 404 from GitHub eight lines further down.
+case "$stamp" in
+    [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]+[0-9a-f]*) ;;
+    *)
+        echo "REFUSING: '$1' is neither <date>+<commit> nor" >&2
+        echo "0.4.0~git<date>.<commit>; nothing by that name is published." >&2
+        exit 1
+        ;;
+esac
+
 sums="$here/upstream/checksums"
 target="ble-nightly-${stamp}.tar.xz"
 # The "+" has to be percent-encoded in the URL or GitHub reads it as a space.
