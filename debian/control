@@ -12,7 +12,7 @@ Build-Depends:
 Standards-Version: 4.7.4
 Homepage: https://github.com/akinomyoga/ble.sh
 Rules-Requires-Root: no
-Vcs-Git: ssh://forgejo@forgejo.bobbalisa.org:65432/pillarsdotnet/blesh-debian.git
+Vcs-Git: https://forgejo.bobbalisa.org/pillarsdotnet/blesh-debian.git
 Vcs-Browser: https://forgejo.bobbalisa.org/pillarsdotnet/blesh-debian
 
 Package: ble.sh
